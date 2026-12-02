@@ -34,7 +34,7 @@ def deney_listesi_ekrani(aktif_kullanici):
         else:
             for ad, renk, baslangic, bitis, hucre_hatti, besiyeri, kimyasallar in aktifler:
                 st.write("Deney Adı:", ad, "| Renk:", renk, "| Tarih:", baslangic, "-", bitis)
-                if st.button("Detaya Git - " + ad):
+                if st.button("Detaya Git" + ad):
                     st.session_state["secili_deney_adi"] = ad
                     st.success("Deney seçildi. Sol menüden Deney Detayı sayfasına geçebilirsiniz.")
 
@@ -45,6 +45,6 @@ def deney_listesi_ekrani(aktif_kullanici):
         else:
             for ad, renk, baslangic, bitis, sonuc in gecmisler:
                 st.write("Deney Adı:", ad, "| Renk:", renk, "| Tarih:", baslangic, "-", bitis, "| Sonuç:", sonuc)
-                if st.button("Detaya Git - " + ad):
+                if st.button("Detaya Git " + ad):
                     st.session_state["secili_deney_adi"] = ad
                     st.success("Deney seçildi. Sol menüden Deney Detayı sayfasına geçebilirsiniz.")

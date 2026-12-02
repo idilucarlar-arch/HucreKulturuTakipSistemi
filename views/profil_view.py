@@ -18,8 +18,4 @@ def profil_ekrani(aktif_kullanici):
     sifre = st.text_input("Yeni Şifre", type="password")
 
     if st.button("Güncelle"):
-        sonuc, mesaj = aktif_kullanici.profilGuncelle(ad, soyad, sifre)
-        if sonuc == True:
-            st.success(mesaj)
-        else:
-            st.error(mesaj)
+        aktif_kullanici.profilGüncelle(ad, soyad, sifre)
