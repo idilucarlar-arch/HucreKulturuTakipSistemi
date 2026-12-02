@@ -201,3 +201,35 @@ class Deney:
         if len(sonuclar) == 0:
             st.error("Arama yalnızca deney isimlerine göre yapılır. Eşleşen deney bulunamadı.")
         return sonuclar
+    @classmethod
+    def deneyGetir(cls, deneyAdı: str, kullanıcıAdı: str):
+        conn = baglanti_al()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT "deney_adi", "renk", "başlangic", "bitiş", "hucre_hatti", "besiyeri", "kimyasallar", "aktif_mi", "basarili_mi"
+            FROM "deneyler"
+            WHERE "deney_adi" = ? AND "kullanici_adi" = ?
+            """,
+            (deneyAdı, kullanıcıAdı)
+        )
+        satir = cursor.fetchone()
+        conn.close()
+        return satir
+
+    @classmethod
+    def malzemeleriGetir(cls):
+        conn = baglanti_al()
+        cursor = conn.cursor()
+
+        cursor.execute('SELECT "hücreHattı_adi" FROM "hücre_hattı" WHERE "arsivlendi_mi" = 0')
+        hucreler = [s[0] for s in cursor.fetchall()]
+
+        cursor.execute('SELECT "besiyeri_adi" FROM "besiyeri" WHERE "arsivlendi_mi" = 0')
+        besiyerleri = [s[0] for s in cursor.fetchall()]
+
+        cursor.execute('SELECT "kimyasal_adi" FROM "kimyasallar" WHERE "arsivlendi_mi" = 0')
+        kimyasallar = [s[0] for s in cursor.fetchall()]
+
+        conn.close()
+        return hucreler, besiyerleri, kimyasallar
