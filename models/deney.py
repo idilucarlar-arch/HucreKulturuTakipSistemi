@@ -111,7 +111,7 @@ class Deney:
     def deneySonlandır(self, bitişTarihi: str, başariliMi):
         # IK-16: Başarılı/Başarısız seçeneği işaretlenmediği sürece Geçmiş Deneylerim kısmında görüntülenemez.
         if başariliMi is None or başariliMi == "":
-            st.error("Başarılı/Başarısız seçimi yapılmadı. Deney sonlandırılamadı.")
+            st.error("Başarılı veya Başarısız seçimi yapılmadı. Deney sonlandırılamadı.")
             return False
 
         self._bitişTarihi = str(bitişTarihi)
