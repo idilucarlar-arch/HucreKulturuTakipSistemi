@@ -3,36 +3,31 @@ from datetime import date
 import streamlit as st
 from models.deney import Deney
 from models.yonetici import HucreHatti, Besiyeri, Kimyasal
+from models.takvim import GenelTakvim
 
 
 def yeni_deney_ekrani():
     st.title("Yeni Deney Oluştur")
 
-    # Giriş yapan kullanıcının numarasını alır
-    kullanici_id = st.session_state.get("kullanici_id", 2)
+    kullanici_adi = st.session_state.get("kullanici_adi", "admin")
 
-    # Seçenekleri getirmek ve kaydı yapmak için sınıfları çağırır
     hucre_hatti = HucreHatti()
     besiyeri = Besiyeri()
     kimyasal = Kimyasal()
-    deney = Deney()
+    genel_takvim = GenelTakvim()
 
-    # Hücre hatlarının sadece isimlerini listeye alır
     hat_isimleri = []
     for kayit in hucre_hatti.listele():
-        hat_isimleri.append(kayit[1])
+        hat_isimleri.append(kayit[0])
 
-    # Besiyerlerinin sadece isimlerini listeye alır
     besiyeri_isimleri = []
     for kayit in besiyeri.listele():
-        besiyeri_isimleri.append(kayit[1])
+        besiyeri_isimleri.append(kayit[0])
 
-    # Kimyasalların sadece isimlerini listeye alır
     kimyasal_isimleri = []
     for kayit in kimyasal.listele():
-        kimyasal_isimleri.append(kayit[1])
+        kimyasal_isimleri.append(kayit[0])
 
-    # Ekrandaki form kutuları
     deney_adi = st.text_input("Deney Adı")
     renk = st.selectbox("Deney Renk İkonu", ["Mavi", "Yeşil", "Mor", "Turuncu", "Kırmızı", "Sarı"])
 
@@ -44,21 +39,22 @@ def yeni_deney_ekrani():
     secilen_kimyasallar = st.multiselect("Solüsyon ve Kimyasallar", kimyasal_isimleri)
 
     if st.button("Deneyi Kaydet"):
-        # Seçilen birden fazla kimyasalı virgülle birleştirip tek metin yapar
-        kimyasal_metni = ", ".join(secilen_kimyasallar)
-
-        basarili, mesaj = deney.deney_olustur(
-            kullanici_id,
+        yeni_deney = Deney.deneyOluştur(
             deney_adi,
-            renk,
             str(baslangic_tarihi),
             str(bitis_tarihi),
-            secilen_hat,
-            secilen_besiyeri,
-            kimyasal_metni
+            renk,
+            kullanici_adi
         )
 
-        if basarili:
-            st.success(mesaj)
-        else:
-            st.error(mesaj)
+        if yeni_deney is not None:
+            if secilen_hat is not None:
+                yeni_deney.hücreHattıAta(secilen_hat)
+
+            if secilen_besiyeri is not None:
+                yeni_deney.besiyeri(secilen_besiyeri)
+
+            if len(secilen_kimyasallar) > 0:
+                yeni_deney.kimyasallar(", ".join(secilen_kimyasallar))
+
+            genel_takvim.ozet_kaydet(kullanici_adi, deney_adi.strip(), str(baslangic_tarihi), renk)

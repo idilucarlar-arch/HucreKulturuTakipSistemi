@@ -6,7 +6,6 @@ from models.yonetici import Yonetici, HucreHatti, Besiyeri, Kimyasal
 def yonetici_ekrani():
     st.title("Yönetici Paneli")
 
-    # Giriş yapan kullanıcının rolünü alır (giriş yapılmadıysa 'arastirmaci' kabul eder)
     rol = st.session_state.get("rol", "arastirmaci")
     st.write("Aktif Rolünüz:", rol)
 
@@ -30,9 +29,14 @@ def yonetici_ekrani():
         if len(onaysizlar) == 0:
             st.info("Onay bekleyen kullanıcı yok.")
         else:
-            secilen_kisi = st.selectbox("Onaylanacak Kullanıcıyı Seç", onaysizlar, key="onay_sec")
+            kullanici_adlari = []
+            for kisi in onaysizlar:
+                st.write(f"- **{kisi[0]}** ({kisi[1]} {kisi[2]})")
+                kullanici_adlari.append(kisi[0])
+
+            secilen_kullanici = st.selectbox("Onaylanacak Kullanıcı", kullanici_adlari, key="onay_sec")
             if st.button("Hesabı Onayla", key="onay_btn"):
-                basarili, mesaj = yonetici.hesap_onayla(secilen_kisi[0], rol)
+                basarili, mesaj = yonetici.hesap_onayla(secilen_kullanici, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
@@ -51,23 +55,25 @@ def yonetici_ekrani():
 
         st.divider()
         st.subheader("Mevcut Hücre Hatları")
-        aktif_hatlar = hucre_hatti.listele()
+        hat_listesi = []
+        for satir in hucre_hatti.listele():
+            hat_listesi.append(satir[0])
 
-        if len(aktif_hatlar) == 0:
+        if len(hat_listesi) == 0:
             st.info("Kayıtlı aktif hücre hattı yok.")
         else:
-            secilen_hat = st.selectbox("İşlem Yapılacak Hücre Hattı", aktif_hatlar, key="hat_sec")
+            secilen_hat = st.selectbox("İşlem Yapılacak Hücre Hattı", hat_listesi, key="hat_sec")
             guncel_hat_adi = st.text_input("Yeni Ad", key="hat_guncelle_input")
 
             if st.button("Adını Güncelle", key="hat_guncelle_btn"):
-                basarili, mesaj = hucre_hatti.hat_adi_guncelle(secilen_hat[0], guncel_hat_adi, rol)
+                basarili, mesaj = hucre_hatti.hat_adi_guncelle(secilen_hat, guncel_hat_adi, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
                     st.error(mesaj)
 
             if st.button("Sil (Arşive Al)", key="hat_sil_btn"):
-                basarili, mesaj = hucre_hatti.hat_sil(secilen_hat[0], rol)
+                basarili, mesaj = hucre_hatti.hat_sil(secilen_hat, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
@@ -79,7 +85,7 @@ def yonetici_ekrani():
             st.write("Arşivde kayıt yok.")
         else:
             for kayit in arsiv_hatlar:
-                st.write(f"- #{kayit[0]} {kayit[1]} (Arşivde)")
+                st.write(f"- {kayit[0]} (Arşivde)")
 
     # 3. SEKME: BESİYERLERİ (İK-12, İK-13)
     with sekme3:
@@ -94,23 +100,25 @@ def yonetici_ekrani():
 
         st.divider()
         st.subheader("Mevcut Besiyerleri")
-        aktif_besiyerleri = besiyeri.listele()
+        besiyeri_listesi = []
+        for satir in besiyeri.listele():
+            besiyeri_listesi.append(satir[0])
 
-        if len(aktif_besiyerleri) == 0:
+        if len(besiyeri_listesi) == 0:
             st.info("Kayıtlı aktif besiyeri yok.")
         else:
-            secilen_besiyeri = st.selectbox("İşlem Yapılacak Besiyeri", aktif_besiyerleri, key="besiyeri_sec")
+            secilen_besiyeri = st.selectbox("İşlem Yapılacak Besiyeri", besiyeri_listesi, key="besiyeri_sec")
             guncel_besiyeri_adi = st.text_input("Yeni Ad", key="besiyeri_guncelle_input")
 
             if st.button("Adını Güncelle", key="besiyeri_guncelle_btn"):
-                basarili, mesaj = besiyeri.besiyeri_adi_guncelle(secilen_besiyeri[0], guncel_besiyeri_adi, rol)
+                basarili, mesaj = besiyeri.besiyeri_adi_guncelle(secilen_besiyeri, guncel_besiyeri_adi, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
                     st.error(mesaj)
 
             if st.button("Sil (Arşive Al)", key="besiyeri_sil_btn"):
-                basarili, mesaj = besiyeri.besiyeri_sil(secilen_besiyeri[0], rol)
+                basarili, mesaj = besiyeri.besiyeri_sil(secilen_besiyeri, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
@@ -122,7 +130,7 @@ def yonetici_ekrani():
             st.write("Arşivde kayıt yok.")
         else:
             for kayit in arsiv_besiyerleri:
-                st.write(f"- #{kayit[0]} {kayit[1]} (Arşivde)")
+                st.write(f"- {kayit[0]} (Arşivde)")
 
     # 4. SEKME: KİMYASALLAR (İK-12, İK-13)
     with sekme4:
@@ -137,23 +145,25 @@ def yonetici_ekrani():
 
         st.divider()
         st.subheader("Mevcut Kimyasallar")
-        aktif_kimyasallar = kimyasal.listele()
+        kimyasal_listesi = []
+        for satir in kimyasal.listele():
+            kimyasal_listesi.append(satir[0])
 
-        if len(aktif_kimyasallar) == 0:
+        if len(kimyasal_listesi) == 0:
             st.info("Kayıtlı aktif kimyasal yok.")
         else:
-            secilen_kimyasal = st.selectbox("İşlem Yapılacak Kimyasal", aktif_kimyasallar, key="kimyasal_sec")
+            secilen_kimyasal = st.selectbox("İşlem Yapılacak Kimyasal", kimyasal_listesi, key="kimyasal_sec")
             guncel_kimyasal_adi = st.text_input("Yeni Ad", key="kimyasal_guncelle_input")
 
             if st.button("Adını Güncelle", key="kimyasal_guncelle_btn"):
-                basarili, mesaj = kimyasal.kimyasal_adi_guncelle(secilen_kimyasal[0], guncel_kimyasal_adi, rol)
+                basarili, mesaj = kimyasal.kimyasal_adi_guncelle(secilen_kimyasal, guncel_kimyasal_adi, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
                     st.error(mesaj)
 
             if st.button("Sil (Arşive Al)", key="kimyasal_sil_btn"):
-                basarili, mesaj = kimyasal.kimyasal_sil(secilen_kimyasal[0], rol)
+                basarili, mesaj = kimyasal.kimyasal_sil(secilen_kimyasal, rol)
                 if basarili:
                     st.success(mesaj)
                 else:
@@ -165,4 +175,4 @@ def yonetici_ekrani():
             st.write("Arşivde kayıt yok.")
         else:
             for kayit in arsiv_kimyasallar:
-                st.write(f"- #{kayit[0]} {kayit[1]} (Arşivde)")
+                st.write(f"- {kayit[0]} (Arşivde)")

@@ -1,208 +1,111 @@
 # Fatma Nur Ahlatcık - 260411300
+from database import baglanti_al
 
-from database import baglanti_kur
 
-
-class Yonetici:
-    def onaysiz_kullanicilari_getir(self):
-        baglanti = baglanti_kur()
+class HucreTakvimi:
+    def kullanicinin_deneylerini_getir(self, kullanici_adi):
+        # İK-08: Araştırmacılar arası veri paylaşımına izin verilmez.
+        baglanti = baglanti_al()
         imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad, soyad, kullanici_adi FROM kullanicilar WHERE onayli = 0")
+        imlec.execute(
+            'SELECT "deney_adi", "renk" FROM "deneyler" WHERE "kullanici_adi" = ? AND "aktif_mi" = 1',
+            (kullanici_adi,)
+        )
         liste = imlec.fetchall()
         baglanti.close()
         return liste
 
-    def hesap_onayla(self, kullanici_id, rol):
-        if rol != "yonetici":
-            return False, "İşlem reddedildi: Bu işlemi yalnızca Yönetici yapabilir."
-
-        # İK-03: Yeni kayıt olan bir hesap Yönetici tarafından onaylanmadan sisteme giriş yapamaz.
-        baglanti = baglanti_kur()
+    def deney_islemlerini_getir(self, deney_adi, kullanici_adi):
+        baglanti = baglanti_al()
         imlec = baglanti.cursor()
-        imlec.execute("UPDATE kullanicilar SET onayli = 1 WHERE id = ?", (kullanici_id,))
+
+        imlec.execute('SELECT "kullanici_adi" FROM "deneyler" WHERE "deney_adi" = ?', (deney_adi,))
+        deney = imlec.fetchone()
+
+        if deney is None:
+            baglanti.close()
+            return False, "Bu isimde bir deney bulunamadı.", []
+
+        # İK-08: Araştırmacılar arası veri paylaşımına izin verilmez.
+        if deney[0] != kullanici_adi:
+            baglanti.close()
+            return False, "Erişim reddedildi (İK-08): Başka bir araştırmacının hücre takvimini görüntüleyemezsiniz.", []
+
+        imlec.execute(
+            'SELECT "islem_tarihi", "islem_adı", "aciklama", "icon_rengi" FROM "hucreTakvimi" WHERE "deney_Adi" = ? ORDER BY "islem_tarihi" DESC',
+            (deney_adi,)
+        )
+        islemler = imlec.fetchall()
+        baglanti.close()
+        return True, "Hücre takvimi işlemleri getirildi.", islemler
+
+    def islem_ekle(self, deney_adi, kullanici_adi, islem_tarihi, islem_adi, aciklama, icon_rengi):
+        baglanti = baglanti_al()
+        imlec = baglanti.cursor()
+
+        imlec.execute('SELECT "kullanici_adi" FROM "deneyler" WHERE "deney_adi" = ?', (deney_adi,))
+        deney = imlec.fetchone()
+
+        if deney is None:
+            baglanti.close()
+            return False, "Seçilen deney bulunamadı."
+
+        # İK-08: Araştırmacılar arası veri paylaşımına izin verilmez.
+        if deney[0] != kullanici_adi:
+            baglanti.close()
+            return False, "İşlem reddedildi (İK-08): Başka bir araştırmacının deneyine işlem ekleyemezsiniz."
+
+        if islem_adi == "Seçilmedi" and aciklama.strip() == "":
+            baglanti.close()
+            return False, "Lütfen bir işlem türü seçin veya kısa bir açıklama yazın."
+
+        # İK-14: Deneylere ait detaylı işlemler deneyin özel Hücre Takvimine kaydedilir.
+        imlec.execute(
+            'INSERT INTO "hucreTakvimi" ("deney_Adi", "islem_tarihi", "islem_adı", "aciklama", "icon_rengi") VALUES (?, ?, ?, ?, ?)',
+            (deney_adi, str(islem_tarihi), islem_adi, aciklama.strip(), icon_rengi)
+        )
         baglanti.commit()
         baglanti.close()
-        return True, "Kullanıcı hesabı onaylandı."
+        return True, "İşlem özel Hücre Takvimine başarıyla kaydedildi (İK-14)."
 
 
-class HucreHatti:
-    def listele(self):
-        baglanti = baglanti_kur()
+class GenelTakvim:
+    def ozet_kaydet(self, kullanici_adi, deney_adi, tarih, renk):
+        baglanti = baglanti_al()
         imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad FROM hucre_hatlari WHERE arsivlendi = 0")
-        liste = imlec.fetchall()
-        baglanti.close()
-        return liste
-
-    def arsivdekileri_listele(self):
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad FROM hucre_hatlari WHERE arsivlendi = 1")
-        liste = imlec.fetchall()
-        baglanti.close()
-        return liste
-
-    def ekle(self, ad, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici hücre hattı ekleyebilir."
-
-        if ad.strip() == "":
-            return False, "Hücre hattı adı boş bırakılamaz."
-
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("INSERT INTO hucre_hatlari (ad, arsivlendi) VALUES (?, 0)", (ad.strip(),))
+        imlec.execute(
+            'INSERT INTO "genelTakvim" ("kullanici_adi", "deney_adi", "tarih", "renk") VALUES (?, ?, ?, ?)',
+            (kullanici_adi, deney_adi, str(tarih), renk)
+        )
         baglanti.commit()
         baglanti.close()
-        return True, "Hücre hattı eklendi."
 
-    def hat_adi_guncelle(self, hat_id, yeni_ad, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici hücre hattı güncelleyebilir."
-
-        if yeni_ad.strip() == "":
-            return False, "Yeni ad boş bırakılamaz."
-
-        baglanti = baglanti_kur()
+    def aktif_deney_ozetlerini_getir(self, kullanici_adi):
+        # İK-08: Yalnızca giriş yapan araştırmacının aktif deneyleri getirilir.
+        baglanti = baglanti_al()
         imlec = baglanti.cursor()
-        imlec.execute("UPDATE hucre_hatlari SET ad = ? WHERE id = ?", (yeni_ad.strip(), hat_id))
-        baglanti.commit()
+        imlec.execute(
+            'SELECT "deney_adi", "renk", "başlangic", "bitiş" FROM "deneyler" WHERE "kullanici_adi" = ? AND "aktif_mi" = 1',
+            (kullanici_adi,)
+        )
+        ozetler = imlec.fetchall()
         baglanti.close()
-        return True, "Hücre hattı adı güncellendi."
+        return ozetler
 
-    def hat_sil(self, hat_id, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici silme işlemi yapabilir."
-
-        # İK-13: Yönetici tarafından silinen hiçbir veri kalıcı olarak silinmez.
-        baglanti = baglanti_kur()
+    def gunluk_olaylari_getir(self, kullanici_adi, secilen_tarih):
+        # İK-08: Yalnızca giriş yapan araştırmacının seçili gündeki deneyleri getirilir.
+        baglanti = baglanti_al()
         imlec = baglanti.cursor()
-        imlec.execute("UPDATE hucre_hatlari SET arsivlendi = 1 WHERE id = ?", (hat_id,))
-        baglanti.commit()
+        imlec.execute(
+            'SELECT "deney_adi", "renk" FROM "deneyler" WHERE "kullanici_adi" = ? AND "aktif_mi" = 1 AND "başlangic" <= ? AND "bitiş" >= ?',
+            (kullanici_adi, str(secilen_tarih), str(secilen_tarih))
+        )
+        gunluk_liste = imlec.fetchall()
         baglanti.close()
-        return True, "Hücre hattı kalıcı olarak silinmedi, arşive alındı (İK-13)."
+        return gunluk_liste
 
-
-class Besiyeri:
-    def listele(self):
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad FROM besiyerleri WHERE arsivlendi = 0")
-        liste = imlec.fetchall()
-        baglanti.close()
-        return liste
-
-    def arsivdekileri_listele(self):
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad FROM besiyerleri WHERE arsivlendi = 1")
-        liste = imlec.fetchall()
-        baglanti.close()
-        return liste
-
-    def ekle(self, ad, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici besiyeri ekleyebilir."
-
-        if ad.strip() == "":
-            return False, "Besiyeri adı boş bırakılamaz."
-
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("INSERT INTO besiyerleri (ad, arsivlendi) VALUES (?, 0)", (ad.strip(),))
-        baglanti.commit()
-        baglanti.close()
-        return True, "Besiyeri eklendi."
-
-    def besiyeri_adi_guncelle(self, besiyeri_id, yeni_ad, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici besiyeri güncelleyebilir."
-
-        if yeni_ad.strip() == "":
-            return False, "Yeni ad boş bırakılamaz."
-
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("UPDATE besiyerleri SET ad = ? WHERE id = ?", (yeni_ad.strip(), besiyeri_id))
-        baglanti.commit()
-        baglanti.close()
-        return True, "Besiyeri adı güncellendi."
-
-    def besiyeri_sil(self, besiyeri_id, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici silme işlemi yapabilir."
-
-        # İK-13: Yönetici tarafından silinen hiçbir veri kalıcı olarak silinmez.
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("UPDATE besiyerleri SET arsivlendi = 1 WHERE id = ?", (besiyeri_id,))
-        baglanti.commit()
-        baglanti.close()
-        return True, "Besiyeri kalıcı olarak silinmedi, arşive alındı (İK-13)."
-
-
-class Kimyasal:
-    def listele(self):
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad FROM kimyasallar WHERE arsivlendi = 0")
-        liste = imlec.fetchall()
-        baglanti.close()
-        return liste
-
-    def arsivdekileri_listele(self):
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("SELECT id, ad FROM kimyasallar WHERE arsivlendi = 1")
-        liste = imlec.fetchall()
-        baglanti.close()
-        return liste
-
-    def ekle(self, ad, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici kimyasal ekleyebilir."
-
-        if ad.strip() == "":
-            return False, "Kimyasal adı boş bırakılamaz."
-
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("INSERT INTO kimyasallar (ad, arsivlendi) VALUES (?, 0)", (ad.strip(),))
-        baglanti.commit()
-        baglanti.close()
-        return True, "Kimyasal eklendi."
-
-    def kimyasal_adi_guncelle(self, kimyasal_id, yeni_ad, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici kimyasal güncelleyebilir."
-
-        if yeni_ad.strip() == "":
-            return False, "Yeni ad boş bırakılamaz."
-
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("UPDATE kimyasallar SET ad = ? WHERE id = ?", (yeni_ad.strip(), kimyasal_id))
-        baglanti.commit()
-        baglanti.close()
-        return True, "Kimyasal adı güncellendi."
-
-    def kimyasal_sil(self, kimyasal_id, rol):
-        # İK-12: Sisteme tanımlanmış hücre hatlarını, besiyerlerini, solüsyonları yalnızca Yönetici güncelleyebilir.
-        if rol != "yonetici":
-            return False, "İşlem reddedildi (İK-12): Yalnızca Yönetici silme işlemi yapabilir."
-
-        # İK-13: Yönetici tarafından silinen hiçbir veri kalıcı olarak silinmez.
-        baglanti = baglanti_kur()
-        imlec = baglanti.cursor()
-        imlec.execute("UPDATE kimyasallar SET arsivlendi = 1 WHERE id = ?", (kimyasal_id,))
-        baglanti.commit()
-        baglanti.close()
-        return True, "Kimyasal kalıcı olarak silinmedi, arşive alındı (İK-13)."
+    def detay_girisi_kontrol(self, detay_metni):
+        # İK-14: Genel Takvimde deneylere ait detaylı bilgi girilmez.
+        if detay_metni.strip() != "":
+            return False, "İşlem reddedildi (İK-14): Genel Takvimde deneylere ait detaylı bilgi girilemez! Lütfen deneyin özel Hücre Takvimine gidin."
+        return True, "Genel Takvimde yalnızca aktif deneylerin özet bilgileri gösterilir."
