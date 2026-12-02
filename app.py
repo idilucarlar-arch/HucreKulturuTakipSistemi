@@ -1,80 +1,37 @@
-# Hücre Kültürü Takip Sistemi - Ana Uygulama Dosyası
-import streamlit as st
-from database import veritabanini_baslat, baglanti_al
-from views.yonetici_view import yonetici_ekrani
-from views.takvim_view import takvim_ekrani
-from views.yeni_deney_view import yeni_deney_ekrani
+# Sabriye İdil Uçarlar - 260411302
 
-# Uygulama açıldığında tablolar ve varsayılan veriler hazır olsun
+import streamlit as st
+from database import veritabanini_baslat
+from views.auth_view import giris_kayit_ekrani
+from views.profil_view import profil_ekrani
+from views.deney_listesi_view import deney_listesi_ekrani
+from views.deney_detay_view import deney_detay_ekrani
+from views.yapilacaklar_view import yapilacaklar_ekrani
+
 veritabanini_baslat()
 
-# Oturum bilgilerini başlat
-if "giris_yapildi" not in st.session_state:
-    st.session_state["giris_yapildi"] = False
-    st.session_state["kullanici_adi"] = ""
-    st.session_state["rol"] = ""
-
-
-def basit_giris_ekrani():
-    st.title("Hücre Kültürü Takip Sistemi")
-    st.subheader("Sisteme Giriş")
-
-    kullanici_adi = st.text_input("Kullanıcı Adı")
-    sifre = st.text_input("Şifre", type="password")
-
-    if st.button("Giriş Yap"):
-        baglanti = baglanti_al()
-        imlec = baglanti.cursor()
-        imlec.execute(
-            'SELECT "kullanici_adi", "rol", "onayli_mi", "arsivlendi_mi" FROM "kullanicilar" WHERE "kullanici_adi" = ? AND "sifre" = ?',
-            (kullanici_adi.strip(), sifre)
-        )
-        kullanici = imlec.fetchone()
-        baglanti.close()
-
-        if kullanici is None:
-            st.error("Kullanıcı adı veya şifre hatalı.")
-        elif kullanici[3] == 1:
-            st.error("Bu hesap arşivlenmiştir.")
-        elif kullanici[2] == 0:
-            # İK-03: Yönetici onaylamadan giriş yapılamaz.
-            st.error("Giriş reddedildi (İK-03): Hesabınız henüz Yönetici tarafından onaylanmadı.")
-        else:
-            st.session_state["giris_yapildi"] = True
-            st.session_state["kullanici_adi"] = kullanici[0]
-            st.session_state["rol"] = kullanici[1]
-            st.rerun()
-
-    st.info("Varsayılan Yönetici Girişi → Kullanıcı Adı: **admin** | Şifre: **admin1234**")
-
-
-# Giriş yapılmadıysa giriş ekranını, yapıldıysa sol menüyü göster
-if not st.session_state["giris_yapildi"]:
-    basit_giris_ekrani()
+if "aktif_kullanici" not in st.session_state:
+    giris_kayit_ekrani()
 else:
-    st.sidebar.title("Menü")
-    st.sidebar.write("Kullanıcı:", st.session_state["kullanici_adi"])
-    st.sidebar.write("Rol:", st.session_state["rol"])
+    kullanici = st.session_state["aktif_kullanici"]
 
-    secilen_sayfa = st.sidebar.radio(
-        "Sayfa Seçin",
-        [
-            "Yeni Deney Oluştur",
-            "Takvimler (Genel & Hücre)",
-            "Yönetici Paneli"
-            # İdil kendi sayfalarını buraya ekleyebilir
-        ]
-    )
+    st.sidebar.title("Menü")
+
+    secenekler = ["Deneylerim", "Deney Detayı", "Yapılacaklar Listesi", "Profilim"]
+    sayfa = st.sidebar.radio("Sayfalar", secenekler)
 
     if st.sidebar.button("Çıkış Yap"):
-        st.session_state["giris_yapildi"] = False
-        st.session_state["kullanici_adi"] = ""
-        st.session_state["rol"] = ""
+        st.session_state.clear()
         st.rerun()
 
-    if secilen_sayfa == "Yeni Deney Oluştur":
-        yeni_deney_ekrani()
-    elif secilen_sayfa == "Takvimler (Genel & Hücre)":
-        takvim_ekrani()
-    elif secilen_sayfa == "Yönetici Paneli":
-        yonetici_ekrani()
+    if sayfa == "Deneylerim":
+        deney_listesi_ekrani(kullanici)
+
+    if sayfa == "Deney Detayı":
+        deney_detay_ekrani(kullanici)
+
+    if sayfa == "Yapılacaklar Listesi":
+        yapilacaklar_ekrani(kullanici)
+
+    if sayfa == "Profilim":
+        profil_ekrani(kullanici)

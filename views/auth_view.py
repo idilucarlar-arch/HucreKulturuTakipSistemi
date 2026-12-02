@@ -1,41 +1,33 @@
 # Sabriye İdil Uçarlar - 260411302
-# Giriş Yapma ve Kayıt Olma Ekranı
 
-import streamlit as st  # type: ignore[import-not-found]
+import streamlit as st
 from models.kullanici import Kullanici
+
 
 def giris_kayit_ekrani():
     st.title("Hücre Kültürü Takip Sistemi")
 
-    giris_tab, kayit_tab = st.tabs(["Giriş Yap", "Kayıt Ol"])
+    secim = st.radio("Seçim Yapın", ["Giriş Yap", "Kayıt Ol"])
 
-    with giris_tab:
+    if secim == "Giriş Yap":
+        st.write("Giriş Bilgileri")
         k_adi = st.text_input("Kullanıcı Adı")
         sifre = st.text_input("Şifre", type="password")
 
         if st.button("Giriş Yap"):
             k = Kullanici()
-            basarili, mesaj = k.girisYap(k_adi, sifre)
-
-            if basarili:
+            sonuc = k.girişYap(k_adi, sifre)
+            if sonuc == True:
                 st.session_state["aktif_kullanici"] = k
                 st.rerun()
-            else:
-                st.error(mesaj)
 
-
-    with kayit_tab:
+    else:
+        st.write("Kayıt Bilgileri")
         ad = st.text_input("Ad")
         soyad = st.text_input("Soyad")
-        yeni_k_adi = st.text_input("Yeni Kullanıcı Adı")
-        yeni_sifre = st.text_input("Yeni Şifre (En az 8 karakter)", type="password")
+        k_adi = st.text_input("Kullanıcı Adı")
+        sifre = st.text_input("Şifre", type="password")
 
         if st.button("Kayıt Ol"):
             k = Kullanici()
-            basarili, mesaj = k.kayitOl(ad, soyad, yeni_k_adi, yeni_sifre)
-
-        if basarili:
-                st.success(mesaj)
-        else:
-                # IK-01 (alınmış kullanıcı adı) veya IK-02 (kısa şifre) hatasını gösterir
-                st.error(mesaj)
+            k.kayıtOl(ad, soyad, k_adi, sifre)
